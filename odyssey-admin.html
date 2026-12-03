@@ -325,7 +325,7 @@ function coefOn(ds){ return COEF.filter(function(c){ return c.d === ds; })[0].a;
 function powOf(u, a){ return Math.floor(u * a * 100 + 1e-7) / 100; }
 function nextDay(ds){ var d = new Date(ds + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + 1); return d.toISOString().slice(0, 10); }
 function curK(){ return KLOG.filter(function(l){ return l.d <= NOW; })[0]; }
-var SWC = {mode:'manual', sell:0.05, buy:0};             // 手续费 / 滑点控制：auto 按熔断规则；manual 手动设定
+var SWC = {mode:'manual', sell:0.05, buy:0};             // 手续费 / 滑点控制：仅手动设定
 function curSell(){ return SWC.mode === 'manual' ? SWC.sell : (FUSE.on ? FUSE.slip : 0.05); }
 function curBuy(){ return SWC.mode === 'manual' ? SWC.buy : 0; }
 var FUSE = {on:true, n:1, slip:0.13, left:4, trig:'2026-11-13 09:12', drop:'−6.8%'};
@@ -479,11 +479,11 @@ function pWithdraw(){
     + cardT('提币订单', tbl(['提币单号', '钱包地址', '类型', '提币金额', '实际到账', 'ODS 档位 · 手续费', '审核方式', '状态', '申请时间', '到账时间', '操作'], rows.map(function(r){ var ods = r[2] === 'ODS'; return [r[0], '<span class="td-mono" style="font-size:11.5px;">' + short(r[1]) + '</span>', ods ? bdg('ODS 算力收益提取', 'special') : r[2] === '算力返佣提取' ? bdg('算力返佣提取', 'info') : r[2], r[3], r[4], r[5], r[6], bdg(r[7][0], r[7][1]), r[8], r[9], ods ? btn('详情', "showToastMsg('ODS 提币详情：档位、手续费、到账时间')") : btn('详情', "p1('提币审核')")]; }), 'wdBody'));
 }
 
-/* ═══════════ Swap 与熔断 ═══════════ */
+/* ═══════════ Swap ═══════════ */
 function pSwap(){
-  $('page-swap').innerHTML = head('Swap 与熔断', '对内 Swap：ODS / BOT；BOT / USDT 跳转外部 BOTswap · 手续费 / 滑点见「参数整理」')
-    + stats([stat('ODS 价格', '0.4200 USDT', '1 ODS = 0.1739 BOT'), stat('24h 涨跌', FUSE.drop, '触发熔断', 'alert'), stat('当前卖出手续费 / 滑点', pct(curSell()), SWC.mode === 'manual' ? '手动设定' : '自动 · 第 ' + FUSE.n + ' 次熔断 · 剩 ' + FUSE.left + ' 天'), stat('当前买入手续费 / 滑点', pct(curBuy()), SWC.mode === 'manual' ? '手动设定' : '自动'), stat('今日交易额', '1,862,400 ODS', '3,128 笔')])
-    + card('熔断状态', '<div class="modal-alert" style="margin:0;"><span class="icon">⚠</span><span>熔断中 · 第 ' + FUSE.n + ' 次（触发于 ' + FUSE.trig + '，24h 跌幅 ' + FUSE.drop + '）：卖出滑点 15% 起每天降 2%，当前 ' + pct(FUSE.slip) + '，剩 ' + FUSE.left + ' 天恢复 5%。</span></div>', btn('手动解除熔断', "showToastMsg('需二次确认，操作留痕')"))
+  $('page-swap').innerHTML = head('Swap', '对内 Swap：ODS / BOT；BOT / USDT 跳转外部 BOTswap · 手续费 / 滑点见「参数整理」')
+    + stats([stat('ODS 价格', '0.4200 USDT', '1 ODS = 0.1739 BOT'), stat('24h 涨跌', FUSE.drop, '24h 涨跌幅', 'alert'), stat('当前卖出手续费 / 滑点', pct(curSell()), '手动设定'), stat('当前买入手续费 / 滑点', pct(curBuy()), '手动设定'), stat('今日交易额', '1,862,400 ODS', '3,128 笔')])
+
     + filters([fi('钱包地址', '0x…'), fs('方向', ['全部', 'ODS → BOT', 'BOT → ODS']), dtr('到账时间', 'swAt')])
     + cardT('交易流水', tbl(['单号', '下单时间', '钱包地址', '方向', '支付', '获得', '手续费 / 滑点', '到账时间', '交易 Hash'], [['SW-20261115-9012', '2026-11-15 10:52:14', short(addr(0)), 'ODS → BOT', '1,000 ODS', '151.3043 BOT', '13%（130 ODS）', '2026-11-15 10:52:20', txh('0x8f3a1c62d94e07b5a2f18c3d6e9b40a7c51d2e8f6a93b07c4d15e2f8a6b9c3d1')], ['SW-20261115-9008', '2026-11-15 10:41:02', short(addr(2)), 'BOT → ODS', '100 BOT', '575.0000 ODS', '0%', '2026-11-15 10:41:09', txh('0x2c7e94b1a05d38f6e2b9c4a7d18f53e0b6a2c9d4e71f08b3a5c6d2e9f4b17a80')]]));
 }
@@ -536,7 +536,7 @@ var NAV = [
   ['财务管理',[['p1','community','🏷','社区编号管理'],['p1','tree','🌳','会员树查询'],['p1','deposit','⛓','入金记录'],['p1','order1','🧾','订单管理'],['p1','rebate','💵','直推返佣流水'],['p1','power','⚡','BOT 算力奖励发放'],['p1','powflow','📜','BOT 算力奖励发放流水'],['p1','award','🧾','佣金奖励审核'],['px','withdraw','💸','提币审核'],['p1','teamwd','🏦','团队奖励提币审核']]],
   ['参数配置',[['p2','params','⚙','参数整理']]],
   ['奥德赛算力',[['p2','order','🧾','算力认购订单'],['p2','powpay','⚡','算力收益发放'],['p2','rebate','🤝','算力返佣']]],
-  ['Swap',[['p2','swap','⇄','Swap 与熔断']]],
+  ['Swap',[['p2','swap','⇄','Swap']]],
   ['等级',[['p2','level','👑','等级与业绩']]],
   ['节点与参数',[['p1','nodeparam','⚙','节点参数'],['p1','sysparam','🎛','系统参数'],['p1','stage','📊','发售阶段'],['p1','address','🏦','收款地址']]],
   ['系统',[['p1','me','🙍','个人中心'],['p1','adminp','🔐','管理员与权限'],['p1','log','📋','操作日志'],['p1','login','🔑','后台登录（示意）']]]
