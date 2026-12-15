@@ -557,17 +557,13 @@ pParams(); pOrder(); pPowpay(); pRebate(); pWithdraw(); pLevel(); pSwap(); rende
 
 // 维护公告，时间统一使用 UTC+8
 const noticeKey = 'odyssey.maintenance.v1';
-$('page-notice').innerHTML = head('公告管理','发布后立即在 C 端展示，维护结束自动隐藏。原型仅在同一浏览器、同一站点联动。') +
+$('page-notice').innerHTML = head('公告管理','发布后立即在 C 端展示，维护结束后请手动撤下。原型仅在同一浏览器、同一站点联动。') +
   card('维护公告', `
     <form id="noticeForm" style="max-width:900px;display:grid;gap:18px">
       <label class="form-label">公告标题 *
         <input class="form-input" id="ntTitle" required maxlength="40" value="系統維護公告"></label>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
-        <label class="form-label">维护开始时间（UTC+8）*
+      <label class="form-label">维护时间（UTC+8）*
           <input type="datetime-local" required class="form-input" id="ntStart"></label>
-        <label class="form-label">维护结束时间（UTC+8）*
-          <input type="datetime-local" required class="form-input" id="ntEnd"></label>
-      </div>
       <label class="form-label">公告内容 *
         <textarea id="ntBody" required maxlength="500" class="form-input" style="height:110px;padding:10px;resize:vertical;font-family:inherit;line-height:1.7">維護期間部分功能可能暫時無法使用，請提前安排操作。感謝您的理解與支持。</textarea></label>
       <div style="display:flex;align-items:center;gap:12px">
@@ -578,7 +574,7 @@ $('page-notice').innerHTML = head('公告管理','发布后立即在 C 端展示
     </form>`, '<span style="font-size:13px;color:#5157df" id="ntState"></span>');
 let published;
 function noticeStatus(){
-  const active = published && Date.now() < published.end;
+  const active = published && (published.end == null || Date.now() < published.end);
   $('ntState').textContent = !published ? '未发布' : !active ? '已结束' : Date.now() < published.start ? '已发布 · 维护预告' : '已发布 · 维护中';
   $('ntPublish').textContent = active ? '更新公告' : '发布公告';
   $('ntRemove').hidden = $('ntLink').hidden = !active;
@@ -589,9 +585,7 @@ function loadNotice(){
   if(published){
     $('ntTitle').value = published.title;
     $('ntBody').value = published.body;
-    for(const key of ['start','end']){
-      $(key === 'start' ? 'ntStart' : 'ntEnd').value = new Date(published[key]+28800000).toISOString().slice(0,16);
-    }
+    $('ntStart').value = new Date(published.start+28800000).toISOString().slice(0,16);
     $('ntLink').href = 'odyssey-app.html#interactive' + (location.protocol === 'file:' ? '?preview='+encodeURIComponent(JSON.stringify(published)) : '');
   }
   noticeStatus();
@@ -599,11 +593,10 @@ function loadNotice(){
 $('noticeForm').onsubmit = function(e){
   e.preventDefault();
   const title = $('ntTitle').value.trim(), body = $('ntBody').value.trim();
-  const start = Date.parse($('ntStart').value+'+08:00'), end = Date.parse($('ntEnd').value+'+08:00');
+  const start = Date.parse($('ntStart').value+'+08:00');
   if(!title || !body) return showToastMsg('请填写公告标题及内容');
-  if(!(end > start)) return showToastMsg('维护结束时间须晚于开始时间');
-  if(end <= Date.now()) return showToastMsg('维护结束时间须晚于当前时间');
-  try { localStorage.setItem(noticeKey,JSON.stringify({title,body,start,end})); }
+  if(!Number.isFinite(start)) return showToastMsg('请选择维护时间');
+  try { localStorage.setItem(noticeKey,JSON.stringify({title,body,start})); }
   catch { return showToastMsg('无法保存，请允许浏览器本地存储'); }
   loadNotice(); showToastMsg('维护公告已发布');
 };
