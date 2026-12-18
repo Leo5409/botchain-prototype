@@ -264,8 +264,8 @@
         <div class="card-body" id="summary" aria-live="polite"></div>
       </aside>
     </section>
-    <section class="card">
-      <div class="card-header"><h2 class="card-title" id="historyTitle">最近赠送</h2><a class="link" href="#records" id="showAll">查看全部 <i data-icon="arrow"></i></a><span class="muted" hidden id="timezone">UTC+8</span></div>
+    <section class="card" id="recordsPanel" hidden>
+      <div class="card-header"><h2 class="card-title">全部记录</h2><span class="muted" hidden id="timezone">UTC+8</span></div>
       <form id="filters" class="filters" hidden>
         <div class="search-input"><i data-icon="search"></i><input class="form-input" type="search" id="keyword" aria-label="搜索记录" placeholder="赠送单号 / UID / 地址 / 昵称 / 原因"></div>
         <select class="form-select" id="tierFilter" aria-label="节点档位"><option value="">全部节点</option></select>
@@ -537,16 +537,17 @@ function commitGift(draft){
 }
 const size=6;
 function drawRows(){
-  const data=inRecords?historyRows.filter(r=>{
+  if(!inRecords)return;
+  const data=historyRows.filter(r=>{
     const key=[r.id,r.member.uid,r.member.address,r.member.name,r.reason].join(' ').toLowerCase();
     const time=stamp(r.time);
     return (!filters.q||key.includes(filters.q))&&(!filters.code||r.tier.code===filters.code)&&
       (!filters.status||r.status===filters.status)&&(!filters.staff||r.staff===filters.staff)&&
       (!filters.from||time>=filters.from)&&(!filters.to||time<=filters.to);
-  }):historyRows.slice(0,4);
+  });
   const pages=Math.max(1,Math.ceil(data.length/size));
   page=Math.min(page,pages);
-  const visible=inRecords?data.slice((page-1)*size,page*size):data;
+  const visible=data.slice((page-1)*size,page*size);
   $('rows').innerHTML=visible.map(r=>{
     const reason=Array.from(r.reason);
     return '<tr><td><button class="order-id" data-id="'+esc(r.id)+'">'+esc(r.id)+'</button><div class="sub">'+stamp(r.time)+'</div></td>'+
@@ -582,9 +583,9 @@ function route(){
   const title=inRecords?'赠送记录':'节点赠送';
   $('pageTitle').textContent=$('crumb').textContent=title;
   $('description').textContent=inRecords?'按会员、节点和操作时间查找赠送记录，查看赠送时的参数快照。':'向指定会员赠送节点。仅使用示例数据，赠送记录保存在当前浏览器。';
-  $('composer').hidden=$('openRecords').hidden=$('showAll').hidden=inRecords;
+  $('composer').hidden=$('openRecords').hidden=inRecords;
   $('newGift').hidden=$('filters').hidden=$('timezone').hidden=$('pager').hidden=!inRecords;
-  $('historyTitle').textContent=inRecords?'全部记录':'最近赠送';
+  $('recordsPanel').hidden=!inRecords;
   $('success').hidden=true;
   document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('active',a.hash===(inRecords?'#records':'#gift')));
   if($dialog.open)closeModal();
