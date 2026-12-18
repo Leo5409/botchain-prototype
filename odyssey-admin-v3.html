@@ -196,6 +196,13 @@
   @media(max-width:1080px){.sidebar{width:168px}.compose{grid-template-columns:minmax(0,1fr)}.logo-text{font-size:12px}.filters{grid-template-columns:1fr 1fr}.summary .card-body{display:grid;grid-template-columns:1fr 1fr}.summary .card-body>*:not(.pairs){grid-column:1/-1}.summary .pairs{border-top:0;padding-top:0}}
   @media(max-width:800px){.sidebar{display:none}.content{padding:14px}.topbar{padding:0 14px}.breadcrumb>span:not(.current){display:none}.topbar-right{gap:5px}.session-badge{padding:4px 7px}.summary .card-body{display:flex}.card-header{padding:0 16px}.filters{padding:14px}.pager{padding:12px;flex-wrap:wrap}.filters .row{gap:7px}.filters input[type=datetime-local]{min-width:180px}.page-title{font-size:18px}.title-tools{flex-wrap:wrap}}
   @media(max-width:540px){.tiers{grid-template-columns:1fr 1fr}.tier{padding-left:10px}.title-tools{gap:6px}.title-tools .btn{padding:0 10px}.filters .search-input{grid-column:1/-1}.filters .row{display:grid;grid-template-columns:1fr 1fr}.filters .row input,.filters .row span{grid-column:1/-1;width:100%}.filters .row span:nth-child(3){display:none}.pager .muted{width:100%}.step input{width:44px}.card-body{padding:14px}.row{gap:7px}.pairs{font-size:12px;gap:10px}.target .mono{font-size:11px}.page-header .page-subtitle{font-size:11px}.btn{padding:0 11px}.quantity .muted{display:none}}
+  #target{min-height:54px;height:54px;flex:1;min-width:0}
+  .recipient{padding:9px 0;border-bottom:1px solid #dfe4ff}
+  .recipient:last-child{border:0;padding-bottom:0}
+  #identity{max-height:285px;overflow:auto}
+  .credit{accent-color:var(--accent);width:16px;height:16px}
+  .batchline{padding:9px 0;border-bottom:1px solid var(--edge);line-height:1.7}
+  .batchline:last-child{border:0}
 </style>
 </head>
 <body>
@@ -228,13 +235,13 @@
     <div class="success" hidden id="success" role="status"></div>
     <section id="composer" class="compose">
       <form class="card" id="giftForm" novalidate autocomplete="off">
-        <div class="card-header"><h2 class="card-title">赠送信息</h2><span class="muted">阶段 2 · 示例期次</span></div>
+        <div class="card-header"><h2 class="card-title">赠送信息</h2><span class="muted"><span id="sale"></span></span></div>
         <div class="card-body stack">
           <div>
             <div class="row between"><label class="form-label" for="target">接收会员 <span class="req">*</span></label><button type="button" class="link form-label" id="pick">选择示例会员</button></div>
             <div class="row">
-              <div class="search-input"><i data-icon="search"></i><input class="form-input" type="search" id="target" placeholder="输入会员 UID 或完整钱包地址" maxlength="60"></div>
-              <button type="button" id="check" class="btn btn-secondary">查询</button>
+              <textarea class="form-textarea" id="target" placeholder="输入 UID 或完整钱包地址，多个可用换行、逗号或空格分隔"></textarea>
+              <button type="button" id="check" class="btn btn-secondary">添加会员</button>
             </div>
             <div id="identity" hidden class="target"></div>
             <p class="error" role="alert" id="memberError"></p>
@@ -244,10 +251,13 @@
             <div id="tiers" class="tiers" role="radiogroup" aria-labelledby="tierLabel"></div>
           </div>
           <div class="row between quantity">
-            <div class="row"><label for="qty">赠送数量 <span class="req">*</span></label>
+            <div class="row"><label for="qty">每人数量 <span class="req">*</span></label>
               <div class="step"><button type="button" id="minus" aria-label="减少一份">−</button><input id="qty" type="number" inputmode="numeric" min="1" max="99" step="1" value="1"><button id="plus" type="button" aria-label="增加一份">+</button></div>份
             </div>
-            <span class="muted">单笔 1–99 份</span>
+            <span class="muted">每人 1–99 份</span>
+          </div>
+          <div>
+            <label class="row"><input type="checkbox" class="credit" id="credit">计入业绩 <span class="muted" id="creditNote"></span></label>
           </div>
           <div>
             <div class="row between"><label class="form-label" for="reason">赠送原因 <span class="req">*</span></label><span class="muted" id="count">0 / 200</span></div>
@@ -267,14 +277,14 @@
     <section class="card" id="recordsPanel" hidden>
       <div class="card-header"><h2 class="card-title">全部记录</h2><span class="muted" hidden id="timezone">UTC+8</span></div>
       <form id="filters" class="filters" hidden>
-        <div class="search-input"><i data-icon="search"></i><input class="form-input" type="search" id="keyword" aria-label="搜索记录" placeholder="赠送单号 / UID / 地址 / 昵称 / 原因"></div>
+        <div class="search-input"><i data-icon="search"></i><input class="form-input" type="search" id="keyword" aria-label="搜索记录" placeholder="批次 / 单号 / UID / 地址 / 昵称 / 原因"></div>
         <select class="form-select" id="tierFilter" aria-label="节点档位"><option value="">全部节点</option></select>
         <select class="form-select" id="statusFilter" aria-label="赠送状态"><option value="">全部状态</option><option>已赠送</option><option>赠送失败</option></select>
         <select class="form-select" id="staff" aria-label="操作人"><option value="">全部操作人</option><option>ops_01</option><option>ops_02</option></select>
         <div class="row"><span class="muted">赠送时间</span><input type="datetime-local" step="1" id="from" class="form-input" aria-label="赠送开始时间"><span>至</span><input type="datetime-local" step="1" id="to" class="form-input" aria-label="赠送结束时间"><button class="btn btn-primary">查询</button><button type="reset" class="btn btn-secondary">重置</button></div>
         <div class="error" hidden id="filterError" role="alert"></div>
       </form>
-      <div class="table-wrapper"><table><thead><tr><th>赠送单号 / 时间</th><th>接收会员</th><th>节点档位</th><th>数量</th><th>赠送原因</th><th>操作人</th><th>状态</th><th>操作</th></tr></thead><tbody id="rows"></tbody></table></div>
+      <div class="table-wrapper"><table><thead><tr><th>赠送单号 / 时间</th><th>接收会员</th><th>节点档位</th><th>数量</th><th>BOT 算力 / 业绩</th><th>赠送原因</th><th>操作人</th><th>状态</th><th>操作</th></tr></thead><tbody id="rows"></tbody></table></div>
       <div class="pager" hidden id="pager"></div>
     </section>
   </div></main>
@@ -303,13 +313,15 @@ const icon = key => '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" str
 document.querySelectorAll('[data-icon]').forEach(i=>i.innerHTML=icon(i.dataset.icon));
 
 // 固定的演示期次。生产环境从一期期次与节点参数读取。
+const sale={stage:'阶段 2',version:'S2-v2',factor:1.5};
+$('sale').textContent=sale.stage+' · 在售方案示例';
 const tiers = [
   ['A','探索家',1000,20,1,'#137974','#e2f6f2'],
   ['B','勇士',5000,20,6,'#3264bf','#e5efff'],
   ['C','智者',10000,20,12,'#784abe','#f0eaff'],
   ['D','领航者',30000,10,36,'#a25d14','#fff0d8']
 ].map(([code,name,price,bonus,months,tone,tint])=>({
-  code,name,price,bonus,months,tone,tint,stage:'阶段 2',version:'S2-v1',
+  code,name,price,bonus,months,tone,tint,...sale,
   swap:code==='A'?'无':'1% 共享分红池',dao:['C','D'].includes(code)?'有':'无',
   bot:code==='A'?'BOT 云算力':'BOT 云矿机',stock:'等值股票'
 }));
@@ -333,9 +345,9 @@ function mark(t) {
   const color = tiers.find(x=>x.code===t.code)||tiers[0];
   return '<span class="pill" style="'+tone(color)+'">'+esc(t.code+' · '+t.name)+'</span>';
 }
-const rule = '仅增加节点持有份数，不产生入金、业绩或返佣。算力待分配，外部权益待核发。';
+const rule = '赠送不产生入金或返佣。BOT 算力按在售方案分配，外部权益待核发。';
 const hint = text => '<div class="hint">'+icon('info')+'<span>'+esc(text)+'</span></div>';
-const calc = (t,n) => ({amount:t.price*n, power:t.price*n*(100+t.bonus)/100});
+const calc = (t,n) => ({amount:t.price*n, power:t.price*n*(100+t.bonus)/100,bot:t.price*n*t.factor*t.bonus/100});
 const $dialog=$('dialog');
 function modal(title,body,actions=[],width=570) {
   $('dlgTitle').textContent=title;
@@ -357,16 +369,16 @@ const closeModal=()=>$dialog.close();
 $('close').onclick=closeModal;
 function breakdown(t,qty,unsuccessful){
   const {amount,power}=calc(t,qty);
-  return pairs([['权益方案',t.stage+' · '+t.code+' 档 / '+t.version],['单份原价',fmt(t.price)+' U'],['参考总值',fmt(amount)+' U'],['会员实付','0 U'],['奥德赛算力加成','+'+t.bonus+'%'],['参考奥德赛算力',fmt(power)+(unsuccessful?'（未生效）':'（待分配）')],['BOT 权益',t.bot],['OneAI','每份 '+t.months+' 个月'],['股票权益',t.stock],['Swap 手续费',t.swap],['DAO 分红',t.dao]]);
+  return pairs([['权益方案',t.stage+' · '+t.code+' 档 / '+t.version],['单份原价',fmt(t.price)+' U'],['参考总值',fmt(amount)+' U'],['会员实付','0 U'],['奥德赛算力加成','+'+t.bonus+'%'],['参考奥德赛算力',fmt(power)+(unsuccessful?'（未生效）':'（待分配）')],['BOT 权益',t.bot],['BOT 系数 / 赠送比例',t.factor?t.factor+' × '+t.bonus+'%':'—'],['赠送 BOT 算力',t.factor?fmt(calc(t,qty).bot)+' T'+(unsuccessful?'（未生效）':'（待分配）'):'旧方案未配置'],['OneAI','每份 '+t.months+' 个月'],['股票权益',t.stock],['Swap 手续费',t.swap],['DAO 分红',t.dao]]);
 }
 $('compare').onclick=()=>{
   const rows=[
     ['节点档位',t=>t.code+' · '+t.name],['原价 / 份',t=>fmt(t.price)+' U'],
     ['算力加成',t=>'+'+t.bonus+'%'],['参考奥德赛算力 / 份',t=>fmt(calc(t,1).power)],
-    ['BOT 权益',t=>t.bot],['OneAI / 份',t=>t.months+' 个月'],['股票权益',t=>t.stock],
+    ['BOT 权益',t=>t.bot],['BOT 赠送比例',t=>t.bonus+'%'],['BOT 算力 / 份',t=>fmt(calc(t,1).bot)+' T'],['OneAI / 份',t=>t.months+' 个月'],['股票权益',t=>t.stock],
     ['Swap 手续费',t=>t.swap],['DAO 分红',t=>t.dao]
   ];
-  modal('节点参数对照 · 阶段 2','<div class="table-wrapper"><table>'+rows.map(([key,fn],i)=>'<tr><th>'+key+'</th>'+tiers.map(t=>'<td>'+(i===0?mark(t):esc(fn(t)))+'</td>').join('')+'</tr>').join('')+'</table></div>'+hint('阶段 2 · S2-v1 示例方案。参考奥德赛算力按每份原价 ×（1 + 加成）计算。Swap 分红比例指共享池比例。')+hint(rule),[['关闭','secondary',closeModal]],840);
+  modal('节点参数对照 · '+sale.stage,'<div class="table-wrapper"><table>'+rows.map(([key,fn],i)=>'<tr><th>'+key+'</th>'+tiers.map(t=>'<td>'+(i===0?mark(t):esc(fn(t)))+'</td>').join('')+'</tr>').join('')+'</table></div>'+hint(sale.stage+' · '+sale.version+'。BOT 算力 = 原价 × '+sale.factor+' × 赠送比例。参考奥德赛算力按每份原价 ×（1 + 加成）计算。Swap 分红比例指共享池比例。')+hint(rule),[['关闭','secondary',closeModal]],840);
 };
 
 const storageKey='odyssey.v3.gifts.demo.1';
@@ -385,7 +397,7 @@ function seed(){
   const begin=Date.now()-7*86400000;
   initial.forEach(([u,k,qty,reason,staff,error],i)=>{
     const member=members[u],tier=tiers[k],before=holding(member,tier,list),time=begin+i*90730000;
-    list.unshift({id:'NG'+stamp(time).slice(0,10).replaceAll('-','')+'00'+(i+1),time,member,tier,qty,reason,staff,before,status:error?failed:ok,error});
+    list.unshift({id:'NG'+stamp(time).slice(0,10).replaceAll('-','')+'00'+(i+1),time,member,tier,qty,reason,staff,before,credit:false,performance:0,status:error?failed:ok,error});
   });
   return list;
 }
@@ -406,7 +418,7 @@ function readRows(){
     return seed();
   }
 }
-let historyRows=readRows(), member=null, page=1, filters={}, inRecords=false;
+let historyRows=readRows(), selected=[], page=1, filters={}, inRecords=false;
 for(const t of tiers){
   $('tierFilter').add(new Option(t.code+' · '+t.name,t.code));
   $('tiers').insertAdjacentHTML('beforeend','<label class="tier" style="'+tone(t)+'"><input name="tier" type="radio" value="'+t.code+'" '+(t.code==='A'?'checked':'')+'><span class="gem">'+icon(t.code)+'</span><span class="tier-name">'+t.code+' · '+t.name+'</span><span class="tier-price">'+fmt(t.price)+' U / 份</span></label>');
@@ -416,42 +428,58 @@ function quantity(){
   const n=$('qty').valueAsNumber;
   return Number.isInteger(n)&&n>=1&&n<=99?n:0;
 }
+function credited(r){return r.status===ok&&r.credit?r.performance:0}
+function giftCredit(m,field='uid'){
+  return historyRows.reduce((sum,r)=>sum+(r.member[field]===m[field]?credited(r):0),0);
+}
 function renderSummary(){
-  const t=currentTier(),qty=quantity(),{amount,power}=calc(t,qty);
+  const t=currentTier(),qty=quantity(),people=selected.length,n=qty*(people||1);
+  const {amount,power,bot}=calc(t,n),credit=$('credit').checked;
   $('minus').disabled=qty<=1;
   $('plus').disabled=qty===99;
   $('tierMark').innerHTML=mark(t);
-  $('summary').innerHTML='<div class="hero"><div class="row between"><span class="muted">节点参考总值</span>'+icon('layers')+'</div><strong>'+(qty?fmt(amount)+' U':'—')+'</strong><div class="row between muted"><span>'+fmt(t.price)+' U × '+(qty||'—')+' 份</span><span>实付 0 U</span></div></div>'+
-    pairs([['权益方案',t.stage+' · '+t.code+' 档'],['奥德赛算力加成','+'+t.bonus+'%'],['参考奥德赛算力',qty?fmt(power):'—']])+
-    '<div class="split">'+pairs([['BOT 权益',t.bot],['OneAI','每份 '+t.months+' 个月'],['股票权益',t.stock],['Swap 手续费',t.swap],['DAO 分红',t.dao]])+'</div>'+hint(rule);
+  $('creditNote').textContent=credit?'按节点原价计入个人及上级团队节点业绩':'本批次不计业绩';
+  $('summary').innerHTML='<div class="hero"><div class="row between"><span class="muted">'+(people?'本批参考总值':'每人参考总值')+'</span>'+icon('layers')+'</div><strong>'+(qty?fmt(amount)+' U':'—')+'</strong><div class="row between muted"><span>'+(people?people+' 人 × ':'每人 ')+(qty||'—')+' 份'+(people&&qty?' · 共 '+n+' 份':'')+'</span><span>实付 0 U</span></div></div>'+
+    pairs([['权益方案',t.stage+' · '+t.code+' 档'],['计入节点业绩',credit?(qty?fmt(amount)+' U':'—'):'不计入'],['奥德赛算力加成','+'+t.bonus+'%'],['参考奥德赛算力',qty?fmt(power):'—']])+
+    '<div class="split">'+pairs([['BOT 权益',t.bot],['BOT 系数 / 赠送比例',t.factor+' × '+t.bonus+'%'],['赠送 BOT 算力',qty?fmt(bot)+' T':'—'],['每人 BOT 算力',qty?fmt(calc(t,qty).bot)+' T':'—']])+'</div>'+
+    '<div class="split">'+pairs([['OneAI','每份 '+t.months+' 个月'],['股票权益',t.stock],['Swap 手续费',t.swap],['DAO 分红',t.dao]])+'</div>'+hint(rule);
   $('count').textContent=$('reason').value.length+' / 200';
   renderIdentity();
 }
 function renderIdentity(){
-  $('identity').hidden=!member;
-  if(!member) return;
-  const t=currentTier(),before=holding(member,t),qty=quantity();
-  const held=tiers.map(x=>[x.code,holding(member,x)]).filter(x=>x[1]).map(([code,n])=>code+' × '+n).join('、')||'暂无';
-  $('identity').innerHTML='<div class="row"><b>'+esc(member.name)+'</b> UID '+member.uid+'<span class="badge badge-'+(member.blocked?'fail">异常':'done">正常')+'</span><span class="muted">'+member.team+' / '+member.community+'</span></div><div class="mono">'+member.address+'</div><div class="muted">已持有 '+held+(member.blocked||!qty?'':'　·　'+t.code+' 档赠后 '+(before+qty)+' 份')+'</div>';
+  $('identity').hidden=!selected.length;
+  const t=currentTier(),qty=quantity();
+  $('identity').innerHTML='<div class="row between"><b>已添加 '+selected.length+' 人</b><button type="button" class="link" data-drop="all">清空</button></div>'+selected.map(m=>{
+    const before=holding(m,t),held=tiers.map(x=>[x.code,holding(m,x)]).filter(x=>x[1]).map(([code,n])=>code+' × '+n).join('、')||'暂无';
+    return '<div class="recipient"><div class="row between"><b>'+m.name+' · '+m.uid+'</b><span class="muted">正常 · '+m.team+' / '+m.community+'</span><button class="link" type="button" data-drop="'+m.uid+'">移除</button></div><div class="mono">'+m.address+'</div><div class="muted">已持有 '+held+(qty?'　·　'+t.code+' 档赠后 '+(before+qty)+' 份':'')+'　·　历次赠送计入业绩 '+fmt(giftCredit(m))+' U</div></div>';
+  }).join('');
 }
-function lookup(){
-  const key=$('target').value.trim().toLowerCase();
-  member=members.find(m=>m.uid===key||m.address===key)||null;
+$('identity').onclick=e=>{
+  const uid=e.target.dataset.drop;
+  if(uid){selected=uid==='all'?[]:selected.filter(m=>m.uid!==uid);renderSummary()}
+};
+function addMembers(){
+  const keys=$('target').value.trim().split(/[\s,，;；、]+/).filter(Boolean);
+  const invalid=[],duplicates=[];
+  for(const key of keys){
+    const m=members.find(x=>x.uid===key||x.address===key.toLowerCase());
+    if(!m||m.blocked){invalid.push(key);continue}
+    if(selected.includes(m))duplicates.push(m.uid);
+    else selected.push(m);
+  }
+  $('target').value=invalid.join('\n');
+  $('memberError').textContent=[!keys.length?'请输入 UID 或完整钱包地址。':'',invalid.length?'输入框内有 '+invalid.length+' 个未匹配或账户异常的地址，请修正或删除。':'',duplicates.length?'已自动去重 '+duplicates.length+' 项。':''].join('');
   $('formError').textContent='';
-  $('memberError').textContent=!key?'请先输入会员 UID 或完整钱包地址。':!member?'未找到会员，请核对完整信息，或选择示例会员。':member.blocked?'该会员账户异常，无法赠送。':'';
-  renderIdentity();
-  return member&&!member.blocked;
+  renderSummary();
+  return keys.length&&!invalid.length;
 }
-$('check').onclick=lookup;
-$('target').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();lookup()}};
-$('target').oninput=()=>{member=null;$('memberError').textContent='';renderIdentity()};
+$('check').onclick=addMembers;
+$('target').oninput=()=>{$('memberError').textContent=''};
 $('pick').onclick=()=>{
-  modal('选择示例会员', '<div class="muted">仅供原型演示，所有钱包地址均为虚构。</div><div>'+members.map((m,i)=>'<button class="member-option" data-index="'+i+'"><span><b>'+m.name+'</b>　UID '+m.uid+'　'+m.team+' / '+m.community+'<span class="mono">'+m.address+'</span></span><span class="badge badge-'+(m.blocked?'fail">异常':'done">正常')+'</span></button>').join('')+'</div>');
-  document.querySelectorAll('.member-option').forEach(b=>b.onclick=()=>{
-    $('target').value=members[b.dataset.index].uid;
-    $('formError').textContent='';
-    lookup();closeModal();
-  });
+  modal('选择示例会员','<div class="muted">可多选，已添加的会员自动勾选。</div><div>'+members.map(m=>'<label class="member-option"><input type="checkbox" class="credit" value="'+m.uid+'" '+(selected.includes(m)?'checked ':'')+(m.blocked?'disabled':'')+'><span><b>'+m.name+'</b>　UID '+m.uid+'　'+m.team+' / '+m.community+'<span class="mono">'+m.address+'</span></span><span class="badge badge-'+(m.blocked?'fail">异常':'done">正常')+'</span></label>').join('')+'</div>',[['取消','secondary',closeModal],['确认选择','primary',()=>{
+    selected=Array.from(document.querySelectorAll('.member-option input:checked'),el=>members.find(m=>m.uid===el.value));
+    closeModal();$('formError').textContent=$('memberError').textContent='';renderSummary();
+  }]]);
 };
 $('giftForm').oninput=e=>{
   $('formError').textContent='';
@@ -466,14 +494,14 @@ function step(delta){
 $('minus').onclick=()=>step(-1);
 $('plus').onclick=()=>step(1);
 $('giftForm').onreset=()=>{
-  member=null;
+  selected=[];
   $('memberError').textContent=$('formError').textContent='';
   queueMicrotask(renderSummary);
 };
 function review(r,committed){
   const {member:m,tier:t,qty,before}=r;
   const result=committed&&r.status!==ok?before:before+qty;
-  return pairs([['接收会员',m.name+' · UID '+m.uid],['团队 / 社区',m.team+' / '+m.community],['钱包地址',m.address],['赠送节点',t.code+' · '+t.name+' × '+qty+' 份'],[t.code+' 档总持有',before+' → '+result+' 份'],['赠送原因',r.reason]])+
+  return pairs([['接收会员',m.name+' · UID '+m.uid],['团队 / 社区',m.team+' / '+m.community],['钱包地址',m.address],['赠送节点',t.code+' · '+t.name+' × '+qty+' 份'],[t.code+' 档总持有',before+' → '+result+' 份'],['赠送原因',r.reason],['计入业绩',r.credit?'是':'否'],['实际计入节点业绩',fmt(credited(r))+' U'],['所属批次',r.batch||'—']])+
     '<div class="split"><h3 style="font-size:14px;margin-bottom:12px">节点参数'+(committed?'快照':'')+'</h3>'+breakdown(t,qty,r.status===failed)+'</div>';
 }
 function details(id){
@@ -481,35 +509,45 @@ function details(id){
   if(!r)return;
   modal('赠送详情',pairs([['赠送单号',r.id],['状态',r.status],['操作人',r.staff],['操作时间',stamp(r.time)+' (UTC+8)']])+
     (r.error?'<div class="warn alert">失败原因：'+esc(r.error)+'。本次未增加节点或发放权益。</div>':'')+
-    '<div class="split">'+review(r,true)+'</div>'+(r.status===ok?hint(rule):''),[['关闭','secondary',closeModal]]);
+    '<div class="split">'+review(r,true)+'</div>'+
+    (r.credit&&r.status===ok?'<div class="split"><h3 style="margin-bottom:12px">当前赠送业绩累计</h3>'+pairs([['会员 '+r.member.uid,fmt(giftCredit(r.member))+' U'],['社区 '+r.member.community,fmt(giftCredit(r.member,'community'))+' U'],['团队 '+r.member.team,fmt(giftCredit(r.member,'team'))+' U']])+'</div>':'')+(r.status===ok?hint(rule):''),[['关闭','secondary',closeModal]]);
 }
 $('giftForm').onsubmit=e=>{
   e.preventDefault();
   $('formError').textContent='';
-  if(!lookup()){ $('target').focus(); return; }
+  if($('target').value.trim()&&!addMembers())return;
+  if(!selected.length){$('memberError').textContent='请先添加接收会员。';$('target').focus();return;}
   const tier=currentTier(),qty=quantity(),reason=$('reason').value.trim();
   if(!qty){$('formError').textContent='赠送数量须为 1–99 的整数。';$('qty').focus();return;}
   if(!reason){$('formError').textContent='请填写赠送原因。';$('reason').focus();return;}
   if(storageIssue){$('formError').textContent='本地存储不可用，无法保存记录。请启用存储后刷新。';return;}
-  const draft={member,tier,qty,reason,before:holding(member,tier),staff:'ops_01'};
-  const last=historyRows.find(r=>r.member.uid===member.uid&&r.tier.code===tier.code&&r.status===ok);
-  const repeat=last?'<label class="warn"><input type="checkbox" id="repeat"> 该会员曾于 '+stamp(last.time)+' 获赠 '+tier.code+' 档 '+esc(last.qty)+' 份。我已核实，仍需再次赠送。</label>':'';
-  modal('确认赠送',review(draft,false)+repeat+'<div class="warn alert">确认后立即增加节点持有份数，无法在此撤销。实付 0 U，不计入业绩和返佣。</div><p id="submitError" role="alert" class="error" hidden></p>',
-    [['返回修改','secondary',closeModal],['确认赠送','danger',()=>commitGift(draft)]]);
-  if(last){
+  const credit=$('credit').checked,performance=credit?tier.price*qty:0;
+  const drafts=selected.map(member=>({member,tier,qty,reason,before:holding(member,tier),staff:'ops_01',credit,performance}));
+  const total=calc(tier,qty*drafts.length);
+  let repeat=false;
+  const list=drafts.map(d=>{
+    const m=d.member,last=historyRows.find(r=>r.member.uid===m.uid&&r.tier.code===tier.code&&r.status===ok);
+    if(last)repeat=true;
+    return '<div class="batchline"><b>'+m.name+' · '+m.uid+'</b>　'+m.team+' / '+m.community+'　'+tier.code+' 档 '+d.before+' → '+(d.before+qty)+' 份<div class="mono">'+m.address+'</div>'+(last?'<div class="warn">上次赠送 '+stamp(last.time)+' · '+esc(last.qty)+' 份</div>':'')+'</div>';
+  }).join('');
+  modal('确认赠送 · '+drafts.length+' 人',pairs([['节点档位',tier.code+' · '+tier.name],['赠送数量',drafts.length+' 人 × '+qty+' 份，共 '+drafts.length*qty+' 份'],['本批参考总值',fmt(total.amount)+' U'],['本批 BOT 算力',fmt(total.bot)+' T'],['本批参考奥德赛算力',fmt(total.power)],['计入节点业绩',credit?'每人 '+fmt(performance)+' U，共 '+fmt(performance*drafts.length)+' U':'不计入'],['赠送原因',reason]])+'<div>'+list+'</div><details><summary style="cursor:pointer">每人节点参数与权益</summary>'+breakdown(tier,qty,false)+'</details>'+
+    (repeat?'<label class="warn"><input id="repeat" type="checkbox"> 已核实以上重复会员，仍需再次赠送。</label>':'')+
+    '<div class="warn alert">确认后立即增加节点持有份数，无法在此撤销。实付 0 U，不产生入金或返佣。</div><p id="submitError" role="alert" hidden class="error"></p>',
+    [['返回修改','secondary',closeModal],['确认赠送','danger',()=>commitGift(drafts)]],640);
+  if(repeat){
     const confirm=$('dlgFoot').lastElementChild;
     confirm.disabled=true;
     $('repeat').onchange=()=>confirm.disabled=!$('repeat').checked;
   }
 };
-function commitGift(draft){
+function commitGift(drafts){
   const submit=$('dlgFoot').lastElementChild;
   if(!$dialog.open||submit.disabled)return;
   submit.disabled=true;
   const time=Date.now(),prefix='NG'+stamp(time).slice(0,10).replaceAll('-','');
   const serial=historyRows.reduce((n,r)=>r.id.startsWith(prefix)?Math.max(n,Number(r.id.slice(prefix.length))):n,0)+1;
-  const id=prefix+String(serial).padStart(3,'0');
-  const record={...draft,id,time,status:ok};
+  const batch='BG'+time;
+  const records=drafts.map((d,i)=>({...d,batch,id:prefix+String(serial+i).padStart(3,'0'),time,status:ok})).reverse();
   try{
     const latest=localStorage.getItem(storageKey);
     if(latest!==JSON.stringify(historyRows)){
@@ -517,7 +555,7 @@ function commitGift(draft){
       $('submitError').textContent='本地记录已变化，请刷新页面后重新核对。';
       return;
     }
-    const updated=[record,...historyRows];
+    const updated=[...records,...historyRows];
     localStorage.setItem(storageKey,JSON.stringify(updated));
     historyRows=updated;
   }catch{
@@ -529,8 +567,8 @@ function commitGift(draft){
   $('giftForm').reset();
   $('filters').reset();
   $('success').hidden=false;
-  $('success').innerHTML='<b>赠送成功</b><span>'+esc(record.member.name)+' · '+esc(record.tier.name)+' × '+record.qty+' 份</span><button class="link" id="result">查看 '+id+'</button><button aria-label="关闭提示">×</button>';
-  $('result').onclick=()=>details(id);
+  $('success').innerHTML='<b>赠送成功</b><span>'+records.length+' 人 · 共 '+records.length*drafts[0].qty+' 份</span><button class="link" id="result">查看批次 '+batch+'</button><button aria-label="关闭提示">×</button>';
+  $('result').onclick=()=>{$('keyword').value=batch;$('filters').requestSubmit();location.hash='records'};
   $('success').lastElementChild.onclick=()=>$('success').hidden=true;
   document.querySelector('.content').scrollTop=0;
   drawRows();
@@ -539,7 +577,7 @@ const size=6;
 function drawRows(){
   if(!inRecords)return;
   const data=historyRows.filter(r=>{
-    const key=[r.id,r.member.uid,r.member.address,r.member.name,r.reason].join(' ').toLowerCase();
+    const key=[r.batch,r.id,r.member.uid,r.member.address,r.member.name,r.reason].join(' ').toLowerCase();
     const time=stamp(r.time);
     return (!filters.q||key.includes(filters.q))&&(!filters.code||r.tier.code===filters.code)&&
       (!filters.status||r.status===filters.status)&&(!filters.staff||r.staff===filters.staff)&&
@@ -552,13 +590,13 @@ function drawRows(){
     const reason=Array.from(r.reason);
     return '<tr><td><button class="order-id" data-id="'+esc(r.id)+'">'+esc(r.id)+'</button><div class="sub">'+stamp(r.time)+'</div></td>'+
       '<td><div>'+esc(r.member.name)+' <span class="sub">· '+esc(r.member.uid)+'</span></div><div title="'+esc(r.member.address)+'" class="sub mono">'+esc(short(r.member.address))+'</div></td>'+
-      '<td>'+mark(r.tier)+'</td><td>'+esc(r.qty)+' 份</td><td title="'+esc(r.reason)+'">'+esc(reason.slice(0,12).join(''))+(reason.length>12?'…':'')+'</td>'+
+      '<td>'+mark(r.tier)+'</td><td>'+esc(r.qty)+' 份</td><td>'+(r.status!==ok?'—':r.tier.factor?fmt(calc(r.tier,r.qty).bot)+' T':'旧方案')+'<div class="sub">'+(r.status!==ok?'未生效':r.credit?'计入 '+fmt(credited(r))+' U':'不计业绩')+'</div></td><td title="'+esc(r.reason)+'">'+esc(reason.slice(0,12).join(''))+(reason.length>12?'…':'')+'</td>'+
       '<td>'+esc(r.staff)+'</td><td><span class="badge badge-'+(r.status===ok?'done':'fail')+'">'+esc(r.status)+'</span></td>'+
       '<td><button class="link" data-id="'+esc(r.id)+'">详情</button></td></tr>';
-  }).join('')||'<tr><td colspan="8" class="empty">暂无符合条件的赠送记录</td></tr>';
+  }).join('')||'<tr><td colspan="9" class="empty">暂无符合条件的赠送记录</td></tr>';
   if(inRecords){
     const units=data.reduce((n,r)=>n+(r.status===ok?Number(r.qty):0),0);
-    $('pager').innerHTML='<span class="muted">共 '+data.length+' 条记录 · 成功赠送 '+units+' 份</span><button id="prev" class="btn btn-secondary">上一页</button><span>'+page+' / '+pages+'</span><button id="next" class="btn btn-secondary">下一页</button>';
+    $('pager').innerHTML='<span class="muted">共 '+data.length+' 条记录 · 成功赠送 '+units+' 份 · 计入业绩 '+fmt(data.reduce((sum,r)=>sum+credited(r),0))+' U</span><button id="prev" class="btn btn-secondary">上一页</button><span>'+page+' / '+pages+'</span><button id="next" class="btn btn-secondary">下一页</button>';
     $('prev').disabled=page<=1;
     $('next').disabled=page>=pages;
     $('prev').onclick=()=>{page--;drawRows()};
@@ -582,7 +620,7 @@ function route(){
   inRecords=location.hash==='#records';
   const title=inRecords?'赠送记录':'节点赠送';
   $('pageTitle').textContent=$('crumb').textContent=title;
-  $('description').textContent=inRecords?'按会员、节点和操作时间查找赠送记录，查看赠送时的参数快照。':'向指定会员赠送节点。仅使用示例数据，赠送记录保存在当前浏览器。';
+  $('description').textContent=inRecords?'按会员、节点和操作时间查找赠送记录，查看赠送时的参数快照。':'可向多位会员赠送同一档位的节点。仅使用示例数据，赠送记录保存在当前浏览器。';
   $('composer').hidden=$('openRecords').hidden=inRecords;
   $('newGift').hidden=$('filters').hidden=$('timezone').hidden=$('pager').hidden=!inRecords;
   $('recordsPanel').hidden=!inRecords;
