@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ODYSSEY · 三期管理后台 · 节点赠送</title>
+<title>ODYSSEY · 三期管理后台 · 数据概览</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; background: #f0f2f5; color: #1a1a2e; font-size: 13px; display: flex; height: 100vh; overflow: hidden; }
@@ -203,14 +203,153 @@
   .credit{accent-color:var(--accent);width:16px;height:16px}
   .batchline{padding:9px 0;border-bottom:1px solid var(--edge);line-height:1.7}
   .batchline:last-child{border:0}
+  /* 三期 · 数据概览 */
+  #mobileNav{display:none}
+  #dashboard{--indigo:#535fe1;--sea:#089e96;display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+  #dashboard .page-header{margin:0}
+  #dashboard .card-header{flex-wrap:wrap;min-height:54px;height:auto;padding:11px 18px}
+  #dashboard .row{flex-wrap:wrap}
+  #dashboard .btn{padding:0 12px}
+  #dashboard .btn svg{width:15px}
+  #dashboard .page-subtitle{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+  .db-demo{border-radius:4px;background:#e7eafe;color:#4951ad;padding:2px 6px;font-size:11px}
+  .db-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+  .db-kpi{text-align:left;padding:16px 18px;transition:border-color .15s}
+  .db-kpi:hover{border-color:var(--inkline)}
+  .db-kpi .db-label{display:flex;align-items:center;gap:8px;color:#535f76;font-weight:500}
+  .db-kpi .db-ic{height:28px;width:28px;border-radius:8px;display:grid;place-items:center;background:var(--wash);color:var(--inkline)}
+  .db-number{display:block;margin:10px 0 6px;font-size:clamp(22px,1.82vw,30px);letter-spacing:-.55px;font-weight:650;line-height:1.25;overflow-wrap:anywhere}
+  .db-number small,.db-unit{font-size:12px;letter-spacing:0;font-weight:450;color:var(--soft);margin-left:5px}
+  .db-foot{display:flex;align-items:center;justify-content:space-between;gap:5px;font-size:12px;color:#5d667b}
+  .db-foot b{font-size:13px;color:#007c68;font-weight:600;margin-left:5px}
+  .db-foot svg{width:32%;height:27px;min-width:36px;flex-shrink:1}
+  .db-queue{display:grid;align-items:center;grid-template-columns:auto repeat(4,1fr);padding:14px 0}
+  .db-queue h2{display:flex;font-size:13px;align-items:center;gap:8px;padding:0 20px}
+  .db-queue h2 svg{color:var(--accent)}
+  .db-queue button{border-left:1px solid var(--edge);display:flex;align-items:center;justify-content:center;gap:9px;color:#4b5770;font-size:13px;min-height:24px}
+  .db-queue b{font-size:16px;color:#ab5b0a}
+  .db-queue button:last-child b{color:#c94249}
+  .db-queue button svg{width:13px;color:#939ab1}
+  .db-queue button:hover,.db-queue button:hover svg{color:var(--accent)}
+  .db-period{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin:5px 0 -3px}
+  .db-period h2{font-size:16px}
+  .db-seg{display:inline-flex;align-items:center;padding:3px;gap:1px;border-radius:7px;background:#f1f3f8;max-width:100%}
+  .db-seg button{height:26px;font-size:12px;color:#535e76;white-space:nowrap;flex:1;padding:0 11px;border-radius:5px}
+  .db-seg button:hover{color:var(--accent)}
+  .db-seg button[aria-pressed=true]{background:white;color:#454ece;box-shadow:0 1px 4px #202c5218;font-weight:600}
+  #dbPeriodBar{background:white;border:1px solid #dfe3ee;padding:0;gap:0;overflow:hidden}
+  #dbPeriodBar button{height:32px;border-radius:0;padding:0 13px}
+  #dbPeriodBar button[aria-pressed=true]{background:#e8ebff;box-shadow:none}
+  #dbPeriodBar svg{width:14px;margin-right:5px}
+  .db-plots,.db-lower{display:grid;grid-template-columns:minmax(0,1.63fr) minmax(360px,1fr);gap:16px}
+  .db-plots>.card,.db-lower>.card{display:flex;flex-direction:column}
+  .db-trend-body{padding:16px 18px 11px}
+  .db-series{display:flex;align-items:center;gap:clamp(14px,3vw,48px);margin:0 0 13px 4px;flex-wrap:wrap}
+  .db-series span{display:flex;align-items:center;color:var(--soft);font-size:12px;gap:6px}
+  .db-series strong{display:block;margin-top:4px;font-size:20px;font-weight:600;letter-spacing:-.3px}
+  .db-dot{width:9px;height:9px;display:inline-block;border-radius:3px;flex-shrink:0;background:var(--dot)}
+  .db-plot{height:202px;position:relative;cursor:crosshair;outline-offset:2px}
+  .db-plot>svg{width:100%;height:100%;display:block;overflow:visible}
+  .db-tip{position:absolute;pointer-events:none;background:#1a2037f7;color:white;padding:11px 14px;border-radius:9px;top:7px;box-shadow:0 5px 20px #1e284124;min-width:160px;font-size:12px}
+  .db-tip p{display:flex;gap:7px;align-items:center;margin-top:7px;color:#ecedf9}
+  .db-tip b{margin-left:auto}
+  .db-ringbody{flex:1;display:flex;align-items:center;justify-content:space-evenly;gap:14px;padding:18px}
+  .db-ring{width:45%;max-width:186px;position:relative;aspect-ratio:1;flex-shrink:0}
+  .db-ring svg{width:100%;height:100%}
+  .db-ring circle[data-tier]{cursor:pointer;transition:stroke-width .15s}
+  .db-ring circle[data-tier]:hover{stroke-width:23}
+  .db-center{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;pointer-events:none}
+  .db-center strong{font-size:clamp(18px,1.55vw,26px);letter-spacing:-.6px;font-weight:650}
+  .db-legend{flex:1;max-width:270px;min-width:146px}
+  .db-legend button{width:100%;display:grid;align-items:center;grid-template-columns:10px 1fr auto auto;gap:6px;padding:11px 0;text-align:left;font-size:12px;white-space:nowrap}
+  .db-legend button:hover{color:var(--accent)}
+  .db-legend button strong{text-align:right;font-size:13px;font-weight:600}
+  .db-legend button small{color:var(--soft);font-size:12px;min-width:42px;text-align:right}
+  .db-ringfoot{display:flex;align-items:center;justify-content:space-between;margin:0 19px;padding:16px 0;border-top:1px solid var(--edge);gap:7px;flex-wrap:wrap}
+  .db-ringfoot b{font-size:15px}
+  .db-scroll{overflow:auto}
+  .db-scroll table{font-variant-numeric:tabular-nums}
+  .db-scroll td,.db-scroll th{padding:12px 14px;text-align:right;font-size:12px}
+  .db-scroll td:first-child,.db-scroll th:first-child{text-align:left;padding-left:19px}
+  .db-scroll td:last-child,.db-scroll th:last-child{padding-right:19px}
+  .db-scroll tfoot td{background:#f5f7ff;font-weight:600}
+  .db-detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 14px;padding:20px;flex:1;align-content:center}
+  .db-detail-grid strong{display:block;margin-top:4px;font-size:19px;overflow-wrap:anywhere}
+  .db-summary-note{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;border-top:1px solid var(--edge);padding:13px 0;margin:0 19px;gap:6px}
+  .db-summary-note .failure{color:#bb413e}
+  .db-help h3{font-size:14px;margin-bottom:6px}
+  .db-help p{font-size:13px;color:#536079;line-height:1.75}
+  .db-help+.db-help{border-top:1px solid var(--edge);padding-top:14px}
+  .db-dialog-title{font-size:14px;color:#333b56}
+  #dbDays td,#dbDays th{padding-top:14px;padding-bottom:14px}
+  #dbDays tbody tr{cursor:pointer}
+  #dbDays tbody tr:hover{background:#f2f4ff}
+  #dbDays .pager{padding:11px 18px}
+  @media(max-width:1260px){
+    .db-kpis,.db-plots,.db-lower{gap:12px}
+    .db-kpi{padding:14px}
+    .db-queue button{gap:5px;font-size:12px}
+    .db-queue h2{padding:0 14px}
+    .db-ringbody{padding:15px 12px;gap:10px}
+    .db-seg button{padding:0 8px}
+    .db-foot{font-size:11px}.db-foot b{font-size:12px}
+  }
+  @media(max-width:1110px){
+    .db-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .db-plots,.db-lower{grid-template-columns:minmax(0,1fr) minmax(320px,.82fr)}
+    .db-ringbody{flex-direction:column;gap:4px;padding:10px 14px}
+    .db-ring{width:140px}.db-legend{width:100%;max-width:none;display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+    .db-legend button{gap:4px;padding:5px 0}.db-legend button small{min-width:0;font-size:11px}
+    .db-queue button svg{display:none}
+    .db-series strong{font-size:17px}
+    .db-detail-grid strong{font-size:17px}
+  }
+  @media(max-width:975px){
+    .db-plots,.db-lower{grid-template-columns:minmax(0,1fr)}
+    .db-ringbody{flex-direction:row;padding:18px;gap:24px}
+    .db-ring{width:38%}
+    .db-legend{display:block;max-width:280px}.db-legend button{padding:11px 0}
+    .db-legend button small{min-width:52px}
+    .db-queue{grid-template-columns:1fr 1fr;row-gap:12px}
+    .db-queue h2{grid-column:1/-1}.db-queue button svg{display:block}
+    .db-detail-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+  }
+  @media(max-width:800px){
+    #mobileNav{display:flex;justify-content:space-evenly;flex-shrink:0;border-bottom:1px solid var(--edge);background:white}
+    #mobileNav a{font-size:13px;color:var(--soft);padding:11px 6px;border-bottom:2px solid transparent}
+    #mobileNav a.active{border-color:var(--accent);color:var(--accent)}
+  }
+  @media(max-width:630px){
+    #dashboard{gap:12px}
+    .db-detail-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .db-kpis{gap:9px}.db-kpi{padding:12px}.db-kpi .db-label{font-size:12px;gap:5px}
+    .db-kpi .db-ic{width:23px;height:23px;border-radius:6px}
+    .db-kpi .db-ic svg{width:15px;height:15px}
+    .db-foot svg{display:none}.db-number{font-size:19px;letter-spacing:-.5px}.db-number small{font-size:10px;margin-left:3px}
+    .db-trend-body{padding:14px 12px 9px}
+    .db-ringbody{padding:15px 12px;gap:13px}
+    .db-legend button small{min-width:40px}
+    .db-legend button{gap:4px}
+    #dashboard .card-header{padding:11px 14px}
+    .db-series{gap:12px}.db-series strong{font-size:16px}
+    .db-period{gap:9px;margin-bottom:0}
+    #dbPeriodBar{width:100%}
+    #dbPeriodBar button{padding:0 5px}
+    .db-queue button{font-size:12px}.db-queue button svg{display:none}
+    .db-queue h2{padding-left:14px}.db-queue b{font-size:14px}
+    #dashboard .title-tools{gap:6px}#dashboard .btn{font-size:12px;padding:0 10px}
+    .db-scroll .pager{flex-wrap:wrap}
+  }
 </style>
 </head>
 <body>
 <aside class="sidebar">
   <div class="logo"><div class="logo-icon" data-icon="brand"></div><div class="logo-text">ODYSSEY<small>A2 节点管理后台</small></div></div>
   <nav class="nav">
+    <div class="nav-group-title">工作台</div>
+    <a href="#dashboard" class="nav-item active"><i data-icon="overview"></i>数据概览</a>
     <div class="nav-group-title">节点管理 <span>三期</span></div>
-    <a href="#gift" class="nav-item active"><i data-icon="gift"></i>节点赠送</a>
+    <a href="#gift" class="nav-item"><i data-icon="gift"></i>节点赠送</a>
     <a href="#records" class="nav-item"><i data-icon="history"></i>赠送记录</a>
     <div class="nav-group-title">关联后台</div>
     <a href="a2-admin.html" class="nav-item" target="_blank" rel="noopener"><i data-icon="layers"></i>一期后台<i class="ext" data-icon="external"></i></a>
@@ -220,11 +359,75 @@
 </aside>
 <div class="main">
   <header class="topbar">
-    <div class="breadcrumb"><span>ODYSSEY 管理后台</span><span class="breadcrumb-sep">/</span><span>节点管理</span><span class="breadcrumb-sep">/</span><span id="crumb" class="current">节点赠送</span></div>
+    <div class="breadcrumb"><span>ODYSSEY 管理后台</span><span class="breadcrumb-sep">/</span><span id="crumbGroup">节点管理</span><span class="breadcrumb-sep">/</span><span id="crumb" class="current">节点赠送</span></div>
     <div class="topbar-right"><span class="badge badge-info">三期原型</span><span class="session-badge"><span class="s-dot"></span>GA 已验证</span></div>
   </header>
+  <nav id="mobileNav" aria-label="三期导航"><a href="#dashboard">数据概览</a><a href="#gift">节点赠送</a><a href="#records">赠送记录</a></nav>
   <main class="content"><div class="wrap">
-    <div class="page-header">
+    <section id="dashboard" hidden aria-label="运营数据概览">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">数据概览</h1>
+          <div class="page-subtitle"><span class="db-demo">模拟数据</span><span id="dbTime" aria-live="polite"></span></div>
+        </div>
+        <div class="title-tools">
+          <button class="btn btn-secondary" id="dbHelp"><i data-icon="info"></i>数据口径</button>
+          <button class="btn btn-secondary" id="dbRefresh"><i data-icon="refresh"></i>刷新</button>
+          <button class="btn btn-primary" id="dbExport"><i data-icon="download"></i>导出日报</button>
+        </div>
+      </div>
+      <div id="dbKpis" class="db-kpis"></div>
+      <div class="card db-queue" id="dbQueue"></div>
+      <div class="db-period">
+        <div class="row"><h2>经营分析</h2><span class="muted" id="dbDate"></span></div>
+        <div class="db-seg" id="dbPeriodBar" role="group" aria-label="统计日期">
+          <button data-period="today">今日</button><button data-period="yesterday">昨日</button><button data-period="7">近 7 天</button><button data-period="30">近 30 天</button><button data-period="custom"><i data-icon="calendar"></i>自定义</button>
+        </div>
+      </div>
+      <div class="db-plots">
+        <section class="card">
+          <div class="card-header"><h2 class="card-title">业务趋势</h2>
+            <div class="db-seg" id="dbMetric" role="group" aria-label="趋势指标">
+              <button data-metric="orders">认购金额</button><button data-metric="members">会员增长</button><button data-metric="nodes">节点数量</button><button data-metric="swap">Swap</button>
+            </div>
+          </div>
+          <div class="db-trend-body">
+            <div id="dbSeries" class="db-series"></div>
+            <div id="dbPlot" class="db-plot" tabindex="0" role="group" aria-label="趋势图，使用左右方向键逐日查看，回车查看当日详情"></div>
+          </div>
+        </section>
+        <section class="card">
+          <div class="card-header"><h2 class="card-title">节点档位分布</h2>
+            <div class="db-seg" id="dbSource" role="group" aria-label="节点来源"><button data-source="sold">认购</button><button data-source="given">赠送</button></div>
+          </div>
+          <div id="dbDistribution" class="db-ringbody"></div>
+          <div id="dbDisTotal" class="db-ringfoot"></div>
+        </section>
+      </div>
+      <div class="db-lower">
+        <section class="card">
+          <div class="card-header"><h2 class="card-title">算力与结算</h2>
+            <div class="db-seg" id="dbLedger" role="group" aria-label="结算指标"><button data-ledger="reward">收益发放</button><button data-ledger="withdraw">提币到账</button><button data-ledger="trade">Swap 交易</button></div>
+          </div>
+          <div id="dbSettlement" class="db-scroll"></div>
+          <div class="db-summary-note muted" id="dbLedgerNote"></div>
+        </section>
+        <section class="card">
+          <div class="card-header"><h2 class="card-title">节点赠送</h2><button class="link" id="dbGoRecords">查看记录 <i data-icon="arrow"></i></button></div>
+          <div class="db-detail-grid" id="dbGifts"></div>
+          <div class="db-summary-note" id="dbGiftNote"></div>
+        </section>
+      </div>
+      <section class="card">
+        <div class="card-header"><h2 class="card-title">每日新增明细</h2>
+          <div class="db-seg" id="dbReport" role="group" aria-label="日表分类">
+            <button data-report="growth">会员与入金</button><button data-report="gift">节点赠送</button><button data-report="fund">发放与提币</button>
+          </div>
+        </div>
+        <div id="dbDays" class="db-scroll"></div>
+      </section>
+    </section>
+    <div class="page-header" id="nodeHeader">
       <div><h1 id="pageTitle" class="page-title">节点赠送</h1><p id="description" class="page-subtitle"></p></div>
       <div class="title-tools">
         <button class="btn btn-secondary" id="compare"><i data-icon="compare"></i>节点参数对照</button>
@@ -295,6 +498,15 @@
 const $ = id => document.getElementById(id);
 const esc = value => String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
 const icons = {
+  overview:'M3 3h7v10H3zM14 3h7v6h-7zM3 17h7v4H3zM14 13h7v8h-7z',
+  users:'M16 21v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2M13 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0Zm4-3a4 4 0 0 1 0 7.5M22 21v-2a5 5 0 0 0-4-4.9',
+  wallet:'M3 7v-1a2 2 0 0 1 2-2h13v4M3 6a2 2 0 0 0 2 2h15v12H5a2 2 0 0 1-2-2zm17 6h-5a2 2 0 0 0 0 4h5m-4-2h.1',
+  bolt:'M14 2 4 14h7l-1 8 10-12h-7z',
+  todo:'M8 5H4v16h16V5h-4M8 3h8v4H8zM8 14l3 3 5-6',
+  right:'M9 6l6 6-6 6',
+  refresh:'M20 10a8 8 0 0 0-14-4L3 9m0-6v6h6m-5 5a8 8 0 0 0 14 4l3-3m0 6v-6h-6',
+  download:'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',
+  calendar:'M4 5h16v16H4zM8 3v4m8-4v4M4 10h16',
   brand:'M12 2 3 7v10l9 5 9-5V7L12 2Zm0 20V12m-9-5 9 5 9-5M7.5 4.5l9 5v5',
   gift:'M3 8h18v4H3zM5 12v9h14v-9M12 8v13M12 8C2 9 5 0 9 4l3 4Zm0 0c10 1 7-8 3-4l-3 4Z',
   history:'M3 11a9 9 0 1 1 2 7M3 5v6h5m4-4v5l4 2',
@@ -616,25 +828,379 @@ $('filters').onsubmit=e=>{
   page=1;drawRows();
 };
 $('filters').onreset=()=>{filters={};page=1;$('filterError').hidden=true;drawRows()};
+// Dashboard. 一、二期用示例台账，三期直接聚合赠送记录。日期统一为 UTC+8 的业务日。
+const dashboard = (() => {
+  const dayMs=86400000, localDay=ms=>stamp(ms).slice(0,10);
+  const dayStart=key=>Date.parse(key+'T00:00:00+08:00');
+  const shift=(key,n)=>localDay(dayStart(key)+n*dayMs);
+  const sum=(rows,key)=>rows.reduce((s,r)=>s+r[key],0);
+  const format=(n,dp=0)=>n.toLocaleString('en-US',{minimumFractionDigits:dp,maximumFractionDigits:dp});
+  const colors=['#5362e4','#0ba397','#9862df','#f1a03b'];
+  const dot=c=>`<i class="db-dot" style="--dot:${c}"></i>`;
+  const unit=u=>u?`<small class="db-unit">${u}</small>`:'';
+  const help=(label,s)=>`<div class="db-help"><h3>${label}</h3><p>${s}</p></div>`;
+  const view={period:'7',metric:'orders',source:'sold',ledger:'reward',report:'growth',page:1};
+  let today,start,end,rows=[],previous=[],book=[],latest,focusIndex=-1;
+  const sources=[
+    ['会员总数','users','人','joins',12680,'按首次注册的会员去重，含异常账户。新增取首次注册时间，同一地址重复登录不重复计数。'],
+    ['累计入金','wallet','U','income',3218000,'统计成功到账的节点认购、邀请激活和算力认购。按唯一入金流水去重，排除赠送、平台认购、Swap、返佣及待支付订单。'],
+    ['累计认购节点','brand','份','paid',896,'只统计用户实付且已生效的认购份数。平台认购、运营赠送和邀请激活均不计入。'],
+    ['全网奥德赛算力','bolt','','hash',1856200,'含已到账的认购算力及节点分配算力。今日新增取实际到账量，未分配的赠送权益不计入。BOT 算力另按 T 展示。']
+  ];
+  const queue=[
+    ['佣金待审核',14,'团队奖励','8,420.00 USDT','一期 · 财务管理 / 佣金奖励审核','待人工审核的团队奖励，不含已自动通过的订单。'],
+    ['提币待审核',26,'待运营审核','19 笔 USDT · 7 笔 BOT','一期及二期 · 财务管理 / 提币审核','按提币单号去重。包含算力返佣提取，不含静默期和 ODS 定期到账。'],
+    ['待财务打款',8,'待财务审核','6 笔 USDT · 2 笔 BOT','一期 · 财务管理 / 打款记录','已通过运营审核、等待财务处理的人工打款单。'],
+    ['打款失败',3,'待排查','2 笔 USDT · 1 笔 BOT','一期 · 财务管理 / 打款记录','仅统计最后一次打款仍失败且未解决的订单，重试成功后移出。']
+  ];
+  const modes={
+    orders:['U',['节点认购','node'],['算力认购','power']],
+    members:['人',['新增会员','joins'],['首次入金会员','first']],
+    nodes:['份',['付费认购','paid'],['运营赠送','gifts']],
+    swap:['ODS',['买入 ODS','buy'],['卖出 ODS','sell']]
+  };
+  const columns={
+    growth:[['新增会员','joins'],['首次入金人数','first'],['认购节点 (份)','paid'],['节点认购 (U)','node'],['邀请激活 (U)','act'],['算力认购 (U)','power'],['入金合计 (U)','income']],
+    gift:[['成功单数','success'],['获赠人数','recipients'],['赠送份数','gifts'],['计业绩份数','counted'],['计入业绩 (U)','credit'],['BOT 权益 (T)','giftBot'],['失败单数','fail']],
+    fund:[['BOT 奖励','botPay',2],['ODS 收益','odsPay',4],['返佣 (USDT)','rebate',2],['提币 (USDT)','usdtOut',2],['提币 (BOT)','botOut',2],['提币 (ODS)','odsOut',4]]
+  };
+  const extras=[['新增奥德赛算力','hash'],['买入 ODS','buy'],['卖出 ODS','sell'],['回购销毁 (U)','burn',2],['缺 BOT 参数的赠送单数','missing']];
+  // 期初存量 + 按业务日期稳定生成的模拟日增量，同一天不因切换区间而改变。
+  function mockDay(date) {
+    const index=Math.floor(dayStart(date)/dayMs);
+    const wave=[.87,1.15,.94,1.38,.83,1.12,1.43][(index+2)%7];
+    const jitter=k=>((Math.sin(index*17+k*331)*43121.134)%1+1)%1;
+    const count=(base,spread,k)=>Math.round((base+spread*jitter(k))*wave);
+    const sold=[count(10,11,1),count(3,6,2),count(1,4,3),Math.floor(jitter(4)*3)];
+    const node=sold.reduce((n,q,i)=>n+q*tiers[i].price,0),paid=sold.reduce((a,b)=>a+b,0);
+    const joins=count(126,114,5),first=count(38,31,6);
+    const act=100*count(8,16,7),power=100*Math.round((320+510*jitter(8))*(1.8-.56*wave));
+    const hash=Math.round(power*(1.03+jitter(9)*.27))+count(1200,3400,10);
+    return {date,sold,paid,node,joins,first,act,power,income:node+power+act,hash,burn:power*.05,
+      buy:count(4900,8100,11),sell:count(3000,8700,12),
+      botPay:Math.round((18400+5100*jitter(13))*100)/100,
+      rebate:count(3600,5400,14),usdtOut:count(7700,6400,15),botOut:count(3100,8700,16),
+      odsOut:Math.round((35+90*jitter(17))*10000)/10000,
+      given:[0,0,0,0],success:0,gifts:0,fail:0,credit:0,giftBot:0,missing:0,counted:0,members:new Set()};
+  }
+  function buildBook(now){
+    today=localDay(now);
+    const earliest=shift(today,-89);
+    const first=earliest<'2026-09-20'?earliest:'2026-09-20';
+    const length=1+(dayStart(today)-dayStart(first))/dayMs;
+    const days=Array.from({length},(_,i)=>mockDay(shift(first,i)));
+    const byDay=new Map(days.map(r=>[r.date,r]));
+    let opening=sources[3][4];
+    const hour=Number(stamp(now).slice(11,13));
+    for(const row of days){
+      row.odsPay=opening/10000;
+      opening+=row.hash;
+      if(row.date===today&&hour<12) row.odsPay=row.botPay=0;
+      if(row.date===today&&hour<16) row.rebate=0;
+    }
+    for(const r of historyRows){
+      const d=byDay.get(localDay(r.time));
+      if(!d||r.time>now)continue;
+      if(r.status===failed){d.fail++;continue}
+      if(r.status!==ok)continue;
+      const idx=tiers.findIndex(t=>t.code===r.tier.code);
+      d.success++; d.members.add(r.member.uid);d.gifts+=r.qty;
+      if(idx>=0)d.given[idx]+=r.qty;
+      d.credit+=credited(r);
+      if(r.credit)d.counted+=r.qty;
+      if(r.tier.factor)d.giftBot+=calc(r.tier,r.qty).bot;else d.missing++;
+    }
+    days.forEach(r=>r.recipients=r.members.size);
+    return days;
+  }
+  function dateCode(d){return d.slice(5).replace('-','/')}
+  function line(points){
+    return points.map(([x,y],i)=> (i?'L':'M')+x.toFixed(2)+' '+y.toFixed(2)).join(' ');
+  }
+  function spark(key,c){
+    const values=book.slice(-7).map(r=>r[key]),max=Math.max(...values),min=Math.min(...values);
+    const p=values.map((v,i)=>[i*14+2,23-(v-min)*19/(max-min||1)]);
+    return `<svg viewBox="0 0 90 28" aria-hidden="true" preserveAspectRatio="none">
+      <defs><linearGradient id="spark-${key}" x1="0" x2="0" y1="0" y2="1"><stop stop-color="${c}" stop-opacity=".23"/><stop offset="1" stop-color="${c}" stop-opacity=".01"/></linearGradient></defs>
+      <path d="${line(p)} L86 28 H2 Z" fill="url(#spark-${key})"/>
+      <path d="${line(p)}" fill="none" stroke="${c}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+  }
+  function snapshot(){
+    latest=book[book.length-1];
+    $('dbKpis').innerHTML=sources.map(([title,ic,u,k,base],i)=>`
+      <button class="card db-kpi" data-kpi="${i}" style="--inkline:${colors[i]};--wash:${colors[i]}16" title="查看数据口径与近 7 天新增">
+        <span class="db-label"><span class="db-ic">${icon(ic)}</span>${title}</span>
+        <span class="db-number">${fmt(base+sum(book,k))}${unit(u)}</span>
+        <span class="db-foot"><span>今日新增<b>+${fmt(latest[k])}</b></span>${spark(k,colors[i])}</span>
+      </button>`).join('');
+    $('dbQueue').innerHTML='<h2>'+icon('todo')+'当前待办</h2>'+queue.map(([name,n],i)=>`<button data-task="${i}">${name}<b>${n}</b>${icon('right')}</button>`).join('');
+  }
+  $('dbKpis').onclick=e=>{
+    const b=e.target.closest('[data-kpi]');if(!b)return;
+    const [title,,u,k,base,definition]=sources[b.dataset.kpi];
+    modal(title,help('指标口径',definition)+pairs([['当前总量',fmt(base+sum(book,k))+' '+u],['近 7 天新增',fmt(sum(book.slice(-7),k))+' '+u]])+
+      '<div class="split">'+pairs(book.slice(-7).reverse().map(r=>[r.date,'+'+fmt(r[k])+' '+u]))+'</div>');
+  };
+  $('dbQueue').onclick=e=>{
+    const b=e.target.closest('[data-task]');if(!b)return;
+    const [name,n,kind,amount,path,desc]=queue[b.dataset.task];
+    modal(name,pairs([['当前笔数',n+' 笔'],[kind,amount],['处理入口',path]])+help('统计范围',desc+' 待办为模拟快照，不随日期切换。'));
+  };
+  function pressed(id,key){
+    for(const b of $(id).querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset[key]===view[key]));
+  }
+  function setPeriod(){
+    if(view.period!=='custom'){
+      end=view.period==='yesterday'?shift(today,-1):today;
+      start=shift(end,1-(Number(view.period)||1));
+    }
+    rows=book.filter(r=>r.date>=start&&r.date<=end);
+    previous=book.filter(r=>r.date>=shift(start,-rows.length)&&r.date<start);
+    $('dbDate').textContent=start===end?start:start+' 至 '+end;
+    pressed('dbPeriodBar','period');
+    view.page=1;
+    renderPlot();distribution();settlement();giftStats();report();
+  }
+  function periodDialog(){
+    const field=(id,label,val)=>`<label>${label}<input class="form-input" id="${id}" type="date" value="${val}" min="${shift(today,-44)}" max="${today}" required></label>`;
+    modal('选择统计日期',field('dbStart','开始日期',start)+field('dbEnd','结束日期',end)+
+      '<div class="muted">可选最近 45 个自然日，含首尾两天，按 UTC+8 统计。</div><div id="dbRangeErr" class="error" role="alert"></div>',
+      [['取消','secondary',closeModal],['应用','primary',()=>{
+        const a=$('dbStart').value,b=$('dbEnd').value;
+        if(!$('dbStart').checkValidity()||!$('dbEnd').checkValidity()||a>b){
+          $('dbRangeErr').textContent='请选择最近 45 天内的日期，开始日期不能晚于结束日期。';return;
+        }
+        start=a;end=b;view.period='custom';closeModal();setPeriod();
+      }]],410);
+  }
+  $('dbPeriodBar').onclick=e=>{
+    const b=e.target.closest('button');if(!b)return;
+    if(b.dataset.period==='custom')return periodDialog();
+    view.period=b.dataset.period;setPeriod();
+  };
+  function bind(id,key,paint){
+    $(id).onclick=e=>{
+      const b=e.target.closest('button');if(!b)return;
+      view[key]=b.dataset[key];paint();
+    };
+  }
+  // 两条同单位序列共用零基线。单日聚合不伪造小时点，改用并列柱。
+  const plot=$('dbPlot');
+  let plotX=[],plotY=[];
+  function renderPlot(){
+    pressed('dbMetric','metric');
+    const [u,...metrics]=modes[view.metric];
+    $('dbSeries').innerHTML=metrics.map(([name,k],i)=>`<div><span>${dot(colors[i])}${name}</span><strong>${fmt(sum(rows,k))}${unit(u)}</strong></div>`).join('');
+    const w=Math.max(220,plot.clientWidth||580),h=plot.clientHeight||202;
+    const n=rows.length,one=n===1;
+    const peak=Math.max(1,...metrics.flatMap(([,k])=>rows.map(r=>r[k])));
+    const stepBase=10**Math.floor(Math.log10(peak/4));
+    const step=Math.max(1,Math.ceil(peak/4/stepBase*2)*stepBase/2);
+    const top=12,base=h-29,left=peak>999?48:32,right=w-19;
+    const scale=v=>base-v/(step*4)*(base-top);
+    const tick=v=>v>=10000?Number((v/10000).toFixed(3))+'万':fmt(v);
+    const label=(x,y,s,anchor='middle')=>`<text x="${x}" y="${y}" text-anchor="${anchor}" fill="#6c758a" font-size="11">${s}</text>`;
+    const out=[];
+    for(let j=0;j<=4;j++){
+      const y=scale(step*j);
+      out.push(`<path d="M${left} ${y}H${right}" stroke="#e5e9f2" stroke-dasharray="${j?'4 4':'none'}"/>`,label(left-9,y+4,tick(step*j),'end'));
+    }
+    const ticks=Math.min(n,Math.max(2,Math.floor((right-left)/50)),8);
+    plotX=rows.map((r,i)=>left+(right-left)*(one ? .5 : i/(n-1)));
+    plotY=metrics.map(([,k])=>rows.map(r=>scale(r[k])));
+    if(!one)for(let j=0;j<ticks;j++){
+      const i=Math.round(j*(n-1)/(ticks-1));
+      out.push(label(plotX[i],h-5,dateCode(rows[i].date)));
+    }
+    metrics.forEach(([name,k],i)=>{
+      const c=colors[i],points=plotX.map((x,j)=>[x,plotY[i][j]]);
+      if(one){
+        const x=left+(right-left)*(.25+.5*i),width=Math.min(90,(right-left)*.29),y=scale(rows[0][k]);
+        out.push(`<rect x="${x-width/2}" y="${y}" width="${width}" height="${base-y}" rx="4" fill="${c}"/>`,label(x,h-6,name),label(x,y-5,fmt(rows[0][k])));
+        return;
+      }
+      const d=line(points);
+      out.push(`<defs><linearGradient id="dbArea${i}" x1="0" x2="0" y1="0" y2="1"><stop stop-color="${c}" stop-opacity=".17"/><stop offset="1" stop-color="${c}" stop-opacity=".008"/></linearGradient></defs>
+        <path d="${d} L${right} ${base} H${left} Z" fill="url(#dbArea${i})"/>
+        <path d="${d}" fill="none" stroke="${c}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`);
+      if(n<=10)points.forEach(([x,y])=>out.push(`<circle cx="${x}" cy="${y}" r="3.6" fill="white" stroke="${c}" stroke-width="2"/>`));
+    });
+    focusIndex=-1;
+    plot.innerHTML=`<svg aria-hidden="true" viewBox="0 0 ${w} ${h}">${out.join('')}<g id="dbCursor"></g></svg><div class="db-tip" id="dbTip" aria-live="polite" hidden></div>`;
+  }
+  function point(i){
+    if(i===focusIndex)return;
+    focusIndex=i;
+    const tip=$('dbTip'),cursor=$('dbCursor');
+    tip.hidden=i<0;
+    if(i<0){cursor.innerHTML='';return}
+    const [u,...metrics]=modes[view.metric],x=plotX[i];
+    cursor.innerHTML=rows.length===1?'':`<path d="M${x} 9V${plot.clientHeight-29}" stroke="#94a0b6" stroke-dasharray="3 3"/>`+
+      metrics.map((m,j)=>`<circle cx="${x}" cy="${plotY[j][i]}" r="5" fill="${colors[j]}" stroke="#fff" stroke-width="2"/>`).join('');
+    tip.innerHTML=rows[i].date+metrics.map(([name,k],j)=>`<p>${dot(colors[j])}${name}<b>${fmt(rows[i][k])} ${u}</b></p>`).join('');
+    tip.style.left=Math.max(0,Math.min(plot.clientWidth-tip.offsetWidth,x+tip.offsetWidth+16>plot.clientWidth?x-tip.offsetWidth-12:x+12))+'px';
+  }
+  function near(e){
+    const x=e.clientX-plot.getBoundingClientRect().left;
+    return plotX.reduce((best,v,i)=>Math.abs(v-x)<Math.abs(plotX[best]-x)?i:best,0);
+  }
+  plot.onpointermove=e=>point(near(e));
+  plot.onpointerleave=plot.onblur=()=>point(-1);
+  plot.onclick=e=>dayDetail(rows[near(e)]);
+  plot.onkeydown=e=>{
+    if(e.key==='Enter'){e.preventDefault();dayDetail(rows[focusIndex<0?rows.length-1:focusIndex]);return}
+    if(e.key==='Escape')return point(-1);
+    if(!['ArrowRight','ArrowLeft'].includes(e.key))return;
+    e.preventDefault();
+    point(focusIndex<0?(e.key==='ArrowLeft'?rows.length-1:0):Math.max(0,Math.min(rows.length-1,focusIndex+(e.key==='ArrowLeft'?-1:1))));
+  };
+  if(window.ResizeObserver)new ResizeObserver(()=>{if(plot.clientWidth&&rows.length)renderPlot()}).observe(plot);
+  function tierInfo(i){
+    const t=tiers[i],n=rows.reduce((s,r)=>s+r.sold[i],0);
+    const gifts=historyRows.filter(r=>r.status===ok&&r.tier.code===t.code&&localDay(r.time)>=start&&localDay(r.time)<=end);
+    const units=sum(gifts,'qty'),bot=gifts.reduce((s,r)=>s+(r.tier.factor?calc(r.tier,r.qty).bot:0),0);
+    modal(t.code+' · '+t.name+' 节点',pairs([['统计日期',$('dbDate').textContent],['付费认购',fmt(n)+' 份'],['节点实收',fmt(n*t.price)+' U'],['运营赠送',fmt(units)+' 份'],['其中计入业绩',fmt(gifts.reduce((s,r)=>s+credited(r),0))+' U'],['赠送 BOT 算力',fmt(bot)+' T']])+hint('赠送实付为 0 U。BOT 算力仅合计有权益快照的赠送单。'),
+      [['关闭','secondary',closeModal],['查看该档赠送记录','primary',()=>goGifts(ok,t.code)]]);
+  }
+  function distribution(){
+    pressed('dbSource','source');
+    const sold=view.source==='sold',key=view.source,counts=tiers.map((_,i)=>rows.reduce((s,r)=>s+r[key][i],0));
+    const total=counts.reduce((a,b)=>a+b,0);
+    const group=$('dbDistribution');
+    const pct=n=>total?(100*n/total).toFixed(1)+'%':'—';
+    let offset=0;
+    const arcs=counts.map((n,i)=>{
+      if(!n)return '';
+      const span=n/total*100,gap=n===total?0:Math.min(.72,span*.15);
+      const path=`<circle data-tier="${i}" cx="90" cy="90" r="74" pathLength="100" stroke="${colors[i]}" stroke-width="20" stroke-dasharray="${span-gap} ${100-span+gap}" stroke-dashoffset="-${offset+gap/2}" transform="rotate(-90 90 90)" fill="none"><title>${tiers[i].name} · ${fmt(n)} 份 · ${pct(n)}</title></circle>`;
+      offset+=span;
+      return path;
+    }).join('');
+    group.innerHTML=`<div class="db-ring"><svg viewBox="0 0 180 180" aria-hidden="true">${arcs||'<circle cx="90" cy="90" r="74" stroke="#e9edf5" stroke-width="20" fill="none"/>'}</svg><div class="db-center"><strong>${fmt(total)}</strong><span class="muted">${sold?'认购':'赠送'}份数</span></div></div><div class="db-legend">${tiers.map((t,i)=>`<button data-tier="${i}" title="查看档位明细">${dot(colors[i])}<span>${t.code} · ${t.name}</span><strong>${fmt(counts[i])}</strong><small>${pct(counts[i])}</small></button>`).join('')}</div>`;
+    $('dbDisTotal').innerHTML='<span class="muted">'+(sold?'节点认购实收':'赠送计入业绩')+'</span><b>'+fmt(sum(rows,sold?'node':'credit'))+' U</b>';
+    group.onclick=e=>{
+      const item=e.target.closest('[data-tier]');if(item)tierInfo(Number(item.dataset.tier));
+    };
+  }
+  function goGifts(status='',code=''){
+    closeModal();
+    $('filters').reset();
+    $('from').value=start+'T00:00:00';
+    $('to').value=end+'T23:59:59';
+    $('statusFilter').value=status;
+    $('tierFilter').value=code;
+    $('filters').requestSubmit();
+    location.hash='records';
+  }
+  function giftStats(){
+    const count=unique(rows),missing=sum(rows,'missing'),errors=sum(rows,'fail');
+    const stats=[['成功赠送',sum(rows,'gifts'),'份'],['获赠会员',count,'人'],['计入节点业绩',sum(rows,'credit'),'U'],['赠送 BOT 算力',sum(rows,'giftBot'),'T']];
+    $('dbGifts').innerHTML=stats.map(([name,n,u])=>`<div><span class="muted">${name}</span><strong>${fmt(n)}${unit(u)}</strong></div>`).join('');
+    $('dbGiftNote').innerHTML=`<span class="muted">成功 ${sum(rows,'success')} 笔 · 其中 ${sum(rows,'counted')} 份计业绩</span><button class="link ${errors?'failure':''}" id="dbFailed">失败 ${errors} 笔 ›</button>${missing?'<span class="muted">'+missing+' 笔旧单缺少 BOT 参数，未计入算力</span>':''}`;
+    $('dbFailed').onclick=()=>goGifts(failed);
+  }
+  $('dbGoRecords').onclick=()=>goGifts();
+  const unique=days=>new Set(days.flatMap(r=>[...r.members])).size;
+  const ledgerRows={
+    reward:[['BOT 算力奖励','botPay',2,'BOT'],['奥德赛算力收益','odsPay',4,'ODS'],['算力返佣','rebate',2,'USDT']],
+    withdraw:[['USDT 到账','usdtOut',2,'USDT'],['BOT 到账','botOut',2,'BOT'],['ODS 到账','odsOut',4,'ODS']],
+    trade:[['买入 ODS','buy',0,'ODS'],['卖出 ODS','sell',0,'ODS'],['双向成交量','volume',0,'ODS']]
+  };
+  function settlement(){
+    pressed('dbLedger','ledger');
+    const amount=(days,k)=>k==='volume'?sum(days,'buy')+sum(days,'sell'):sum(days,k);
+    const lines=ledgerRows[view.ledger].map(([title,k,dp,u])=>{
+      const current=amount(rows,k),prior=amount(previous,k);
+      const change=prior===0?null:(current/prior-1)*100;
+      const diff=change===null?'—':Math.abs(change)<.05?'0.0%':(change>0?'+':'−')+Math.abs(change).toFixed(1)+'%';
+      return `<tr><td>${title} <span class="sub">/ ${u}</span></td><td><b>${format(current,dp)}</b></td><td>${format(prior,dp)}</td><td style="color:${change>0?'#087969':change<0?'#bf4437':'#697389'}">${diff}</td></tr>`;
+    }).join('');
+    $('dbSettlement').innerHTML='<table><thead><tr><th>指标 / 单位</th><th>本期</th><th>上期</th><th>环比</th></tr></thead><tbody>'+lines+'</tbody></table>';
+    $('dbLedgerNote').innerHTML='<span>上期 '+previous[0].date+(previous.length>1?' 至 '+previous[previous.length-1].date:'')+'</span><span>'+(end===today?'今日尚未结束':'按自然日对比')+'</span>';
+  }
+  function dayDetail(r){
+    const metrics=cols=>pairs(cols.map(([name,k,d])=>[name,format(r[k],d)]));
+    modal(r.date+' · 运营日报','<h3 class="db-dialog-title">会员与入金</h3>'+metrics(columns.growth)+
+      '<h3 class="db-dialog-title split">节点赠送</h3>'+metrics(columns.gift)+(r.missing?hint(r.missing+' 笔缺少 BOT 参数，仅统计有快照的权益。'):'')+
+      '<h3 class="db-dialog-title split">收益发放与提币到账</h3>'+metrics(columns.fund)+
+      '<h3 class="db-dialog-title split">算力与交易</h3>'+metrics(extras.slice(0,4)),[['关闭','secondary',closeModal]]);
+  }
+  function report(){
+    pressed('dbReport','report');
+    const fields=columns[view.report],pages=Math.ceil(rows.length/7);
+    const section=rows.slice().reverse().slice((view.page-1)*7,view.page*7);
+    const totals=fields.map(([,k,d])=>'<td>'+format(k==='recipients'?unique(rows):sum(rows,k),d)+'</td>').join('');
+    $('dbDays').innerHTML=`<table><thead><tr><th>日期</th>${fields.map(([name])=>'<th>'+name+'</th>').join('')}<th>操作</th></tr></thead>
+      <tbody>${section.map(r=>`<tr data-day="${r.date}"><td>${r.date}</td>${fields.map(([,k,d])=>'<td>'+format(r[k],d)+'</td>').join('')}<td><button class="link">详情</button></td></tr>`).join('')}</tbody>
+      <tfoot><tr><td>区间合计</td>${totals}<td></td></tr></tfoot></table>
+      <div class="pager"><span class="muted">共 ${rows.length} 天${view.report==='gift'?' · 获赠会员按区间去重':''}</span><button class="btn btn-secondary" id="dbPrev" ${view.page===1?'disabled':''}>上一页</button>${view.page} / ${pages}<button class="btn btn-secondary" id="dbNext" ${view.page===pages?'disabled':''}>下一页</button></div>`;
+    $('dbDays').querySelector('tbody').onclick=e=>{
+      const tr=e.target.closest('[data-day]');if(tr)dayDetail(rows.find(r=>r.date===tr.dataset.day));
+    };
+    $('dbPrev').onclick=()=>{view.page--;report()};
+    $('dbNext').onclick=()=>{view.page++;report()};
+  }
+  bind('dbMetric','metric',renderPlot);
+  bind('dbSource','source',distribution);
+  bind('dbLedger','ledger',settlement);
+  bind('dbReport','report',()=>{view.page=1;report()});
+  $('dbExport').onclick=()=>{
+    const fields=[...columns.growth,...columns.gift,...columns.fund,...extras];
+    const head=['日期 (UTC+8)',...fields.map(c=>c[0]),...['认购','赠送'].flatMap(k=>tiers.map(t=>k+t.code+'档 (份)'))];
+    const lines=rows.map(r=>[r.date,...fields.map(([,k,d])=>r[k].toFixed(d||0)),...r.sold,...r.given]);
+    const csv=[head,...lines].map(a=>a.join(',')).join('\r\n');
+    const url=URL.createObjectURL(new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8;'}));
+    const link=document.createElement('a');
+    link.href=url;link.download='ODYSSEY_模拟日报_'+start+'_'+end+'.csv';
+    document.body.append(link);link.click();link.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),2000);
+  };
+  $('dbHelp').onclick=()=>modal('数据口径',[
+    ['统计时间','按 UTC+8 自然日汇总。顶部总量、今日新增和待办固定为当前快照。迷你折线表示近 7 天新增。经营分析和导出使用所选日期，包含首尾日。'],
+    ['会员增长','新增会员按首次注册日期统计，首次入金取首笔成功入金。首次入金可来自历史注册会员。'],
+    ['入金与认购','入金合计 = 节点认购实收 + 邀请激活 + 算力认购实收。认购趋势仅比较两类实付认购。运营赠送、平台认购和 Swap 不计入。U 表示 USDT。'],
+    ['节点赠送','成功单按会员去重统计人数，按份数汇总节点。仅勾选计入业绩的成功单按原价计业绩。BOT 算力权益按赠送时快照计算，不等于已封装算力或实发 BOT。'],
+    ['交易与结算','Swap 按到账时的 ODS 单边数量计量。收益只统计已发放，提币取成功净到账，分币种展示。上期为紧邻当前区间的等长自然日，上期为零显示 —。'],
+    ['演示范围','一期与二期均为示例统计，待办不支持直接审批。三期数据读取本浏览器的赠送记录。日报按日导出三个明细分类和四档节点数量，不含会员地址。']
+  ].map(x=>help(...x)).join(''));
+  function refresh(){
+    const now=Date.now();
+    book=buildBook(now);
+    if(view.period==='custom'&&(start<shift(today,-44)||end>today))view.period='7';
+    $('dbTime').textContent='更新于 '+stamp(now)+' · UTC+8';
+    snapshot();setPeriod();
+  }
+  $('dbRefresh').onclick=()=>{
+    historyRows=readRows();renderIdentity();refresh();
+  };
+  return {refresh};
+})();
+
 function route(){
+  const overview=!['#gift','#records'].includes(location.hash);
+  $('dashboard').hidden=!overview;
+  $('nodeHeader').hidden=overview;
+  $('crumbGroup').textContent=overview?'工作台':'节点管理';
   inRecords=location.hash==='#records';
-  const title=inRecords?'赠送记录':'节点赠送';
+  const title=overview?'数据概览':inRecords?'赠送记录':'节点赠送';
+  document.title='ODYSSEY · 三期管理后台 · '+title;
   $('pageTitle').textContent=$('crumb').textContent=title;
   $('description').textContent=inRecords?'按会员、节点和操作时间查找赠送记录，查看赠送时的参数快照。':'可向多位会员赠送同一档位的节点。仅使用示例数据，赠送记录保存在当前浏览器。';
-  $('composer').hidden=$('openRecords').hidden=inRecords;
+  $('composer').hidden=$('openRecords').hidden=overview||inRecords;
   $('newGift').hidden=$('filters').hidden=$('timezone').hidden=$('pager').hidden=!inRecords;
   $('recordsPanel').hidden=!inRecords;
   $('success').hidden=true;
-  document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('active',a.hash===(inRecords?'#records':'#gift')));
+  document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('active',a.hash===(overview?'#dashboard':inRecords?'#records':'#gift')));
   if($dialog.open)closeModal();
   document.querySelector('.content').scrollTop=0;
-  drawRows();
+  if(overview)dashboard.refresh();else drawRows();
 }
 window.addEventListener('hashchange',route);
 window.addEventListener('storage',e=>{
   if(e.key!==storageKey&&e.key!==null)return;
   if($dialog.open){closeModal();$('formError').textContent='记录已更新，请重新核对。'}
   historyRows=readRows();renderIdentity();drawRows();
+  if(!$('dashboard').hidden)dashboard.refresh();
 });
 renderSummary();route();
 </script>
